@@ -1,0 +1,20 @@
+<body><pre id="report"></pre><script>
+async function test(w){
+let f=document.createElement('iframe');f.width=w;f.height=w==390?844:900;f.src='/card-of-2027';document.body.append(f);await new Promise(r=>f.onload=r)
+let win=f.contentWindow,doc=f.contentDocument,get=id=>doc.getElementById(id),ok=false
+win.fetch=async (url,opt)=>{if(url!='/api/subscribe'||opt.body!==JSON.stringify({email:'tester@example.org',website:''}))throw Error('wrong payload');return {ok:true,json:async()=>({ok:true,stored:ok})}}
+for(let [d,m,name] of [[15,8,'The Chariot'],[12,5,'The Sun'],[2,9,'The Fool']]){
+get('month').value=m;win.days();get('day').value=d;await get('pick').onsubmit({preventDefault(){}})
+if(get('title').textContent!==name)throw Error('wrong result '+get('statusText').textContent)
+let blob=await win.story(),img=await createImageBitmap(blob)
+if(img.width!==1080||img.height!==1920||doc.documentElement.scrollWidth>w)throw Error('layout or image')
+let shot=document.createElement('canvas');shot.width=135;shot.height=240;shot.getContext('2d').drawImage(img,0,0,135,240);document.body.prepend(shot)
+report.textContent+=w+' '+name+' PNG OK\n'
+if(d!=2)get('again').click()
+}
+get('first').value='Test';get('email').value='tester@example.org';if(get('signup').checkValidity())throw Error('consent');get('agree').checked=true;if(!get('signup').checkValidity())throw Error('invalid')
+for(const confirmation of [false,true]){ok=confirmation;await get('signup').onsubmit({preventDefault(){}});if(get('full').hidden===ok)throw Error('gate')}
+report.textContent+=w+' consent / privacy / stored false + true OK\n'
+}
+Promise.all([test(390),test(1366)]).catch(e=>report.textContent+=e)
+</script>
